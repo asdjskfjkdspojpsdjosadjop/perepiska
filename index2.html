@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>WhatsApp / iOS Chat Mock</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Font Awesome -->
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA=="
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text",
+        "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    html,
+    body {
+      height: 100%;
+    }
+
+    body {
+      background: #101010;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 420px;
+      height: 100vh;
+      background: #ece5dd;
+      display: flex;
+      flex-direction: column;
+      margin: 0 auto;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* iOS-like status bar */
+    .status-bar {
+      height: 24px;
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #075e54;
+      color: #fff;
+      font-size: 11px;
+    }
+
+    .status-left,
+    .status-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .status-center {
+      flex: 0 0 auto;
+      text-align: center;
+      font-weight: 500;
+    }
+
+    .status-left {
+      justify-content: flex-start;
+    }
+
+    .status-right {
+      justify-content: flex-end;
+    }
+
+    .status-left i,
+    .status-right i {
+      font-size: 11px;
+    }
+
+    .status-carrier {
+      margin-left: 2px;
+    }
+
+    /* Chat header */
+    .app-bar {
+      height: 52px;
+      background: #075e54;
+      display: flex;
+      align-items: center;
+      padding: 0 8px;
+      color: #fff;
+    }
+
+    .app-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .back-arrow {
+      font-size: 20px;
+      padding: 4px;
+    }
+
+    .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #fff;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .avatar-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .contact-info {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .contact-name {
+      font-size: 16px;
+      font-weight: 500;
+    }
+
+    .contact-status {
+      font-size: 12px;
+      opacity: 0.9;
+    }
+
+    .app-bar-right {
+      display: flex;
+      gap: 18px;
+      align-items: center;
+      font-size: 18px;
+      padding-left: 4px;
+    }
+
+    /* Chat area */
+    .chat {
+      flex: 1;
+      position: relative;
+      padding: 8px 6px 6px;
+      overflow-y: auto;
+    }
+
+    .chat::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(
+          circle at 10% 20%,
+          rgba(0, 0, 0, 0.02) 0,
+          transparent 40%
+        ),
+        radial-gradient(
+          circle at 80% 60%,
+          rgba(0, 0, 0, 0.03) 0,
+          transparent 45%
+        );
+      opacity: 0.9;
+      pointer-events: none;
+    }
+
+    .chat-inner {
+      position: relative;
+      z-index: 1;
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .date-separator {
+      align-self: center;
+      background: #d4eaf4;
+      color: #4f5c5f;
+      padding: 4px 10px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 500;
+      margin-top: 4px;
+    }
+
+    .message-row {
+      display: flex;
+      width: 100%;
+    }
+
+    .message-row.me {
+      justify-content: flex-end;
+    }
+
+    .message-row.them {
+      justify-content: flex-start;
+    }
+
+    .bubble {
+      max-width: 82%;
+      padding: 6px 6px 3px 8px;
+      border-radius: 6px;
+      font-size: 13px;
+      line-height: 1.32;
+      position: relative;
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .them .bubble {
+      background: #ffffff;
+      border-bottom-left-radius: 0;
+    }
+
+    .me .bubble {
+      background: #dcf8c6;
+      border-bottom-right-radius: 0;
+    }
+
+    .bubble.deleted .message-text {
+      font-style: italic;
+      color: #777;
+    }
+
+    /* no label & no big top-padding for deleted */
+    .bubble.deleted::after {
+      content: none;
+    }
+    .bubble.deleted .message-text {
+      padding-top: 0;
+    }
+
+    .message-text {
+      white-space: pre-line;
+      padding-right: 44px;
+    }
+
+    .message-meta {
+      position: absolute;
+      right: 6px;
+      bottom: 2px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      color: #8c8c8c;
+    }
+
+    .ticks i {
+      font-size: 11px;
+    }
+
+    /* Input bar */
+    .input-bar {
+      height: 56px;
+      padding: 4px 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #ece5dd;
+      border-top: 1px solid #dad3c8;
+    }
+
+    .input-box {
+      flex: 1;
+      background: #ffffff;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      padding: 4px 8px;
+      font-size: 14px;
+    }
+
+    .input-icon {
+      font-size: 18px;
+      margin: 0 4px;
+      opacity: 0.8;
+    }
+
+    .input-text {
+      flex: 1;
+      font-size: 14px;
+      color: #9b9b9b;
+      padding: 4px 0;
+    }
+
+    .mic-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #25d366;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      color: #fff;
+    }
+
+    /* iOS-like action sheet */
+    .action-sheet-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.3);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 10;
+    }
+
+    .action-sheet-overlay.visible {
+      display: flex;
+    }
+
+    .action-sheet {
+      width: 100%;
+      max-width: 420px;
+      padding: 8px;
+      padding-bottom: 16px;
+    }
+
+    .action-sheet-group {
+      background: #f2f2f7;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .action-sheet-button {
+      width: 100%;
+      padding: 12px 16px;
+      text-align: center;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+      background: #fff;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .action-sheet-button:last-child {
+      border-bottom: none;
+    }
+
+    .action-sheet-button.destructive {
+      color: #ff3b30;
+    }
+
+    .action-sheet-button.cancel {
+      background: #fff;
+      border-radius: 12px;
+    }
+
+    .action-sheet-button:active {
+      background: #e5e5ea;
+    }
+
+    #action-view-deleted {
+      font-weight: 600;
+    }
+
+    @media (max-width: 480px) {
+      .app {
+        max-width: 100%;
+      }
+
+      .bubble {
+        font-size: 12px;
+      }
+
+      .input-box {
+        font-size: 13px;
+      }
+
+      .input-text {
+        font-size: 13px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- iOS-style status bar -->
+    <div class="status-bar">
+      <div class="status-left">
+        <i class="fa-solid fa-signal"></i>
+        <span class="status-carrier">LTE</span>
+      </div>
+      <div class="status-center">9:27</div>
+      <div class="status-right">
+        <i class="fa-solid fa-wifi"></i>
+        <span>54%</span>
+        <i class="fa-solid fa-battery-full"></i>
+      </div>
+    </div>
+
+    <!-- Chat header -->
+    <div class="app-bar">
+      <div class="app-bar-left">
+        <div class="back-arrow">
+          <i class="fa-solid fa-arrow-left"></i>
+        </div>
+        <div class="avatar">
+          <img
+            src="https://klike.net/uploads/posts/2021-12/1639034091_1.jpg"
+            alt="Anna avatar"
+            class="avatar-img"
+          />
+        </div>
+        <div class="contact-info">
+          <div class="contact-name">Anna (stepsister)</div>
+          <div class="contact-status">online</div>
+        </div>
+      </div>
+      <div class="app-bar-right">
+        <i class="fa-solid fa-phone"></i>
+        <i class="fa-solid fa-video"></i>
+        <i class="fa-solid fa-ellipsis-vertical"></i>
+      </div>
+    </div>
+
+    <!-- Chat area -->
+    <div class="chat">
+      <div class="chat-inner">
+        <div class="date-separator">TODAY</div>
+
+        <div class="message-row them">
+          <div class="bubble">
+            <div class="message-text">
+Hey, are you still up?</div>
+            <div class="message-meta">
+              <span>23:41</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="message-row me">
+          <div class="bubble">
+            <div class="message-text">
+Yeah, what's wrong?</div>
+            <div class="message-meta">
+              <span>23:42</span>
+              <span class="ticks">
+                <i class="fa-solid fa-check-double"></i>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="message-row them">
+          <div class="bubble">
+            <div class="message-text">
+Nothing "wrong" exactly...
+I just can't sleep.</div>
+            <div class="message-meta">
+              <span>23:43</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="message-row me">
+          <div class="bubble">
+            <div class="message-text">
+You sound nervous.
+Did something happen?</div>
+            <div class="message-meta">
+              <span>23:44</span>
+              <span class="ticks">
+                <i class="fa-solid fa-check-double"></i>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- deleted love confessions -->
+        <div class="message-row them">
+          <div class="bubble deleted"
+               data-deleted-text="Okay, deep breath... I think I'm actually in love with you.">
+            <div class="message-text">Message deleted</div>
+            <div class="message-meta">
+              <span>23:45</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="message-row them">
+          <div class="bubble deleted"
+               data-deleted-text="Not just a silly crush. Real, serious feelings I can't ignore anymore.">
+            <div class="message-text">Message deleted</div>
+            <div class="message-meta">
+              <span>23:46</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="message-row them">
+          <div class="bubble deleted"
+               data-deleted-text="I know it's complicated because we're family now, but my heart won't listen to that.">
+            <div class="message-text">Message deleted</div>
+            <div class="message-meta">
+              <span>23:47</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- visible messages -->
+        <div class="message-row them">
+          <div class="bubble">
+            <div class="message-text">
+I&#39;ve been wanting to tell you something
+for a really long time.</div>
+            <div class="message-meta">
+              <span>23:48</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="message-row me">
+          <div class="bubble">
+            <div class="message-text">
+You can tell me anything, you know that.</div>
+            <div class="message-meta">
+              <span>23:49</span>
+              <span class="ticks">
+                <i class="fa-solid fa-check-double"></i>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="message-row them">
+          <div class="bubble">
+            <div class="message-text">
+Promise you won&#39;t just laugh it off?</div>
+            <div class="message-meta">
+              <span>23:50</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="message-row me">
+          <div class="bubble">
+            <div class="message-text">
+I promise. Just be honest with me.</div>
+            <div class="message-meta">
+              <span>23:51</span>
+              <span class="ticks">
+                <i class="fa-solid fa-check-double"></i>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="message-row them">
+          <div class="bubble">
+            <div class="message-text">
+Okay... I think I&#39;m in love with you.
+Like, really in love.</div>
+            <div class="message-meta">
+              <span>23:52</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="message-row them">
+          <div class="bubble">
+            <div class="message-text">
+I know it&#39;s messy and maybe wrong,
+but that&#39;s how I feel.</div>
+            <div class="message-meta">
+              <span>23:53</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="message-row me">
+          <div class="bubble">
+            <div class="message-text">
+Anna... this is a lot to process.</div>
+            <div class="message-meta">
+              <span>23:54</span>
+              <span class="ticks">
+                <i class="fa-solid fa-check-double"></i>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Input bar -->
+    <div class="input-bar">
+      <div class="input-box">
+        <div class="input-icon">
+          <i class="fa-solid fa-plus"></i>
+        </div>
+        <div class="input-text">Type a message</div>
+        <div class="input-icon">
+          <i class="fa-regular fa-face-smile"></i>
+        </div>
+        <div class="input-icon">
+          <i class="fa-solid fa-paperclip"></i>
+        </div>
+        <div class="input-icon">
+          <i class="fa-solid fa-camera"></i>
+        </div>
+      </div>
+      <div class="mic-btn">
+        <i class="fa-solid fa-microphone"></i>
+      </div>
+    </div>
+
+    <!-- iOS-like action sheet -->
+    <div class="action-sheet-overlay" id="actionOverlay">
+      <div class="action-sheet" onclick="event.stopPropagation()">
+        <div class="action-sheet-group">
+          <div class="action-sheet-button">Reply</div>
+          <div class="action-sheet-button">Copy</div>
+          <div class="action-sheet-button">Info</div>
+          <div class="action-sheet-button" id="action-view-deleted">
+            View deleted message
+          </div>
+        </div>
+        <div class="action-sheet-button cancel" id="action-cancel">
+          Cancel
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const bubbles = document.querySelectorAll(".bubble");
+    const overlay = document.getElementById("actionOverlay");
+    const viewDeletedBtn = document.getElementById("action-view-deleted");
+    const cancelBtn = document.getElementById("action-cancel");
+
+    let longPressTimer = null;
+    let currentBubble = null;
+
+    function showActionSheet(bubble) {
+      currentBubble = bubble;
+      const hasDeletedText = !!bubble.dataset.deletedText;
+
+      if (hasDeletedText) {
+        viewDeletedBtn.style.display = "block";
+      } else {
+        viewDeletedBtn.style.display = "none";
+      }
+
+      overlay.classList.add("visible");
+    }
+
+    function hideActionSheet() {
+      overlay.classList.remove("visible");
+      currentBubble = null;
+    }
+
+    function startPress(event) {
+      event.preventDefault();
+      const bubble = event.currentTarget;
+      clearTimeout(longPressTimer);
+      longPressTimer = setTimeout(() => showActionSheet(bubble), 500);
+    }
+
+    function cancelPress() {
+      clearTimeout(longPressTimer);
+    }
+
+    bubbles.forEach((bubble) => {
+      bubble.addEventListener("mousedown", startPress);
+      bubble.addEventListener("touchstart", startPress, { passive: false });
+
+      bubble.addEventListener("mouseup", cancelPress);
+      bubble.addEventListener("mouseleave", cancelPress);
+      bubble.addEventListener("touchend", cancelPress);
+      bubble.addEventListener("touchcancel", cancelPress);
+    });
+
+    viewDeletedBtn.addEventListener("click", () => {
+      if (!currentBubble) return;
+      const originalText = currentBubble.dataset.deletedText;
+      if (originalText) {
+        const textEl = currentBubble.querySelector(".message-text");
+        textEl.textContent = originalText;
+        currentBubble.classList.remove("deleted");
+        delete currentBubble.dataset.deletedText;
+      }
+      hideActionSheet();
+    });
+
+    cancelBtn.addEventListener("click", hideActionSheet);
+    overlay.addEventListener("click", hideActionSheet);
+    document.addEventListener("contextmenu", (e) => e.preventDefault());
+  </script>
+</body>
+</html>
